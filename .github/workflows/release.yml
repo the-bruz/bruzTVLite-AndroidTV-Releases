@@ -1,0 +1,59 @@
+name: Publish signed APKs
+
+on:
+  push:
+    branches: ['incoming/v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository == 'the-bruz/bruzTVLite-Releases' && !github.event.repository.private && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_REPO: the-bruz/bruzTVLite-Releases
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify both signed APKs
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#incoming/}
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then sdkmanager 'build-tools;36.0.0'; fi
+          cert=c14c23b0961806798f705bd1e9419a3dfac48e904c70a24d7dd0109ac830490e
+          cd dist
+          sha256sum "bruzTVLite-$tag-arm64-v8a.apk" "bruzTVLite-$tag-armeabi-v7a.apk" | diff - SHA256SUMS.txt
+          for abi in arm64-v8a armeabi-v7a; do
+            apk="bruzTVLite-$tag-$abi.apk"
+            "$tools/apksigner" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $cert"
+            info=$("$tools/aapt2" dump badging "$apk")
+            [[ $info == "package: name='tv.bruz.lite' "* && $info == *"versionName='${tag#v}'"* ]]
+            [[ $info == *"native-code: '$abi'"* ]]
+          done
+      - name: Create release on the public main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#incoming/}
+          base=$(git rev-parse HEAD^)
+          test "$base" = "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)"
+          cd dist
+          gh release create "$tag" --target "$base" --title "bruzTV Lite $tag" \
+            --notes-file notes.md "bruzTVLite-$tag-arm64-v8a.apk" \
+            "bruzTVLite-$tag-armeabi-v7a.apk" SHA256SUMS.txt
+      - name: Remove temporary branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^incoming/v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          ref="heads/$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GH_REPO/git/ref/$ref" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api --method DELETE "repos/$GH_REPO/git/refs/$ref"
