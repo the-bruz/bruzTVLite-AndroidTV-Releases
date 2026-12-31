@@ -1,17 +1,19 @@
-# bruzTV Lite
+# bruzTV Lite Android TV
 
 Android TV 和 Fire TV 客户端，支持遥控器操作、聚合搜索、播放换源和弹幕。适用于 Android 6.0 及以上版本，需要自行配置服务或订阅。
 
-**[下载最新版](https://github.com/the-bruz/bruzTVLite-Releases/releases/latest)** · [查看所有版本和更新说明](https://github.com/the-bruz/bruzTVLite-Releases/releases)
+**[下载最新版](https://github.com/the-bruz/bruzTVLite-AndroidTV-Releases/releases/latest)** · [查看所有版本和更新说明](https://github.com/the-bruz/bruzTVLite-AndroidTV-Releases/releases)
 
 ## 选择安装包
 
 在版本页面的 **Assets** 中，按系统支持的应用架构下载一个 APK。
 
-| 设备 | APK 文件名后缀 |
+| 系统架构 | APK 文件名后缀 |
 | --- | --- |
-| Fire TV Cube 第三代（原厂 Fire OS）、其他 32 位 ARM 系统 | `-armeabi-v7a.apk` |
-| 支持 64 位 ARM 应用的系统 | `-arm64-v8a.apk` |
+| 32 位 ARM | `-armeabi-v7a.apk` |
+| 64 位 ARM | `-arm64-v8a.apk` |
+
+v1.0.0 和 v1.0.1 用户需手动下载新版覆盖安装一次。
 
 将 APK 传到电视后打开安装。更新时，使用与已安装版本相同架构的 APK 直接覆盖安装，即可保留设置。GitHub 自动生成的 Source code 压缩包只包含本仓库的发布文件。
 
